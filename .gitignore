@@ -1,0 +1,120 @@
+# ==========================================
+# ARCHIVOS TEMPORALES Y DEL SISTEMA
+# ==========================================
+*.class
+*.log
+*.pyc
+*.swp
+*.swo
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+Desktop.ini
+.atom/
+.build/
+.buildlog/
+.history/
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# ==========================================
+# CONFIGURACIONES DE INTELLIJ Y ANDROID STUDIO
+# ==========================================
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# ==========================================
+# CONFIGURACIONES DE VISUAL STUDIO CODE
+# ==========================================
+# Se conserva esta carpeta porque puede contener
+# configuraciones compartidas del proyecto.
+# Para excluirla, quitar el símbolo # de la siguiente línea.
+# .vscode/
+
+# ==========================================
+# ARCHIVOS GENERADOS POR FLUTTER Y DART
+# ==========================================
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+/coverage/
+.widget_preview/
+
+# ==========================================
+# ARCHIVOS GENERADOS POR FLUTTER
+# ==========================================
+.flutter-plugins-dependencies
+.flutter-plugins
+
+# ==========================================
+# ARCHIVOS TEMPORALES DE ANDROID
+# ==========================================
+/android/.gradle/
+/android/local.properties
+/android/key.properties
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+
+# ==========================================
+# ARCHIVOS GENERADOS DE IOS
+# ==========================================
+/ios/Pods/
+/ios/.symlinks/
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+/ios/Runner/GeneratedPluginRegistrant.swift
+
+# ==========================================
+# ARCHIVOS DE SIMBOLIZACIÓN
+# ==========================================
+app.*.symbols
+
+# ==========================================
+# ARCHIVOS DE OFUSCACIÓN
+# ==========================================
+app.*.map.json
+
+# ==========================================
+# FIREBASE Y ARCHIVOS DE CREDENCIALES
+# ==========================================
+google-services.json
+GoogleService-Info.plist
+firebase-adminsdk*.json
+service-account*.json
+credentials.json
+secrets.json
+firebase_options.local.dart
+
+# ==========================================
+# CLAVES PRIVADAS Y FIRMAS DE ANDROID
+# ==========================================
+key.properties
+*.jks
+*.keystore
+*.pem
+*.p12
+*.pfx
+
+# ==========================================
+# VARIABLES DE ENTORNO Y CONTRASEÑAS
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# CARPETAS CON INFORMACIÓN CONFIDENCIAL
+# ==========================================
+secrets/
+credentials/

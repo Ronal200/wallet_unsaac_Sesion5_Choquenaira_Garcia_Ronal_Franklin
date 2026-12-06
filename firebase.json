@@ -1,0 +1,38 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "wallet-unsaac",
+          "appId": "1:553611006077:android:18e71cfd0059ac74932114",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "wallet-unsaac",
+          "configurations": {
+            "android": "1:553611006077:android:18e71cfd0059ac74932114",
+            "ios": "1:553611006077:ios:98d2532809edcd2f932114",
+            "macos": "1:553611006077:ios:98d2532809edcd2f932114",
+            "web": "1:553611006077:web:4ed235ea4e774c55932114",
+            "windows": "1:553611006077:web:fb77bc76ba28f479932114"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": true
+    },
+    "singleProjectMode": true
+  }
+}

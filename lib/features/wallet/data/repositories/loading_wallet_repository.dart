@@ -18,12 +18,22 @@ class LoadingWalletRepository implements WalletRepository {
   }
 
   @override
+  Stream<WalletSummary> watchMonth(DateTime month) async* {
+    yield await loadSummary();
+  }
+
+  @override
   Future<WalletSummary> addMovement(Movement movement) async {
     return loadSummary();
   }
 
   @override
   Future<WalletSummary> removeMovement(String movementId) async {
+    return loadSummary();
+  }
+
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
     return loadSummary();
   }
 

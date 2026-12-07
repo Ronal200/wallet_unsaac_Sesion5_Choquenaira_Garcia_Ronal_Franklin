@@ -10,16 +10,15 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    function validTransaction(data, uid) {
+    // Campo opcional: ausente, nulo o timestamp.
+    function optionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null || data[field] is timestamp;
+    }
+
+    function validTransaction(data) {
       return data.keys().hasOnly([
-          'title',
-          'category',
-          'amount',
-          'type',
-          'date',
-          'createdAt',
-          'updatedAt',
-          'createdBy'
+          'title', 'category', 'amount', 'type', 'date',
+          'deletedAt', 'createdAt', 'updatedAt', 'createdBy'
         ])
         && data.title is string
         && data.title.size() > 0
@@ -31,10 +30,10 @@ service cloud.firestore {
         && data.amount <= 1000000
         && data.type in ['income', 'expense']
         && data.date is timestamp
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp
-        && data.createdBy is string
-        && data.createdBy == uid;
+        && optionalTimestamp(data, 'deletedAt')
+        && optionalTimestamp(data, 'createdAt')
+        && optionalTimestamp(data, 'updatedAt')
+        && (!('createdBy' in data) || data.createdBy is string);
     }
 
     match /users/{uid} {
@@ -44,11 +43,23 @@ service cloud.firestore {
 
       match /transactions/{txId} {
         allow read, delete: if owns(uid);
-        allow create: if owns(uid) && validTransaction(request.resource.data, uid);
+
+        // Reto 3: al crear, el autor debe ser quien escribe y las fechas
+        // de auditoría son obligatorias.
+        allow create: if owns(uid)
+          && validTransaction(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+
+        // Reto 3: createdAt y createdBy no cambian. `get` tolera documentos
+        // anteriores a los retos que no tienen esos campos.
         allow update: if owns(uid)
-          && validTransaction(request.resource.data, uid)
-          && request.resource.data.createdBy == resource.data.createdBy
-          && request.resource.data.createdAt == resource.data.createdAt;
+          && validTransaction(request.resource.data)
+          && request.resource.data.get('createdAt', null)
+             == resource.data.get('createdAt', null)
+          && request.resource.data.get('createdBy', null)
+             == resource.data.get('createdBy', null);
       }
     }
   }

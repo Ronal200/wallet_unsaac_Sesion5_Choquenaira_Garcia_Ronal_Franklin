@@ -11,6 +11,10 @@ class Movement extends Equatable {
     required this.amount,
     required this.type,
     required this.date,
+    this.deletedAt, // Reto 2
+    this.createdAt, // Reto 3
+    this.updatedAt, // Reto 3
+    this.createdBy, // Reto 3
   });
 
   final String id;
@@ -20,7 +24,21 @@ class Movement extends Equatable {
   final MovementType type;
   final DateTime date;
 
+  /// Reto 2: si no es nulo, el movimiento está en la papelera.
+  final DateTime? deletedAt;
+
+  /// Reto 3: fecha de creación (inmutable).
+  final DateTime? createdAt;
+
+  /// Reto 3: fecha de la última escritura.
+  final DateTime? updatedAt;
+
+  /// Reto 3: uid del autor (inmutable).
+  final String? createdBy;
+
   bool get isIncome => type == MovementType.income;
+
+  bool get isDeleted => deletedAt != null;
 
   double get signedAmount => isIncome ? amount : -amount;
 
@@ -35,6 +53,10 @@ class Movement extends Equatable {
     double? amount,
     MovementType? type,
     DateTime? date,
+    DateTime? deletedAt,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? createdBy,
   }) {
     return Movement(
       id: id,
@@ -43,6 +65,10 @@ class Movement extends Equatable {
       amount: amount ?? this.amount,
       type: type ?? this.type,
       date: date ?? this.date,
+      deletedAt: deletedAt ?? this.deletedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      createdBy: createdBy ?? this.createdBy,
     );
   }
 
@@ -54,5 +80,9 @@ class Movement extends Equatable {
         amount,
         type,
         date,
+        deletedAt,
+        createdAt,
+        updatedAt,
+        createdBy,
       ];
 }

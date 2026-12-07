@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/domain/rules/month_range.dart';
 
 /// Implementación de demostración con datos en memoria.
 ///
@@ -17,12 +18,16 @@ class InMemoryWalletRepository implements WalletRepository {
 
   final Duration latency;
 
-  /// Lista propia y mutable. Se copia la semilla para no modificar la lista
-  /// de demostración ni la que recibe una prueba.
+  /// Lista propia y mutable (incluye los movimientos en la papelera).
   final List<Movement> _movements;
 
   final StreamController<WalletSummary> _changes =
       StreamController<WalletSummary>.broadcast();
+
+  /// Reto 2: movimientos borrados lógicamente. Se conservan con su id.
+  List<Movement> get trash => List<Movement>.unmodifiable(
+        _movements.where((movement) => movement.isDeleted),
+      );
 
   @override
   Future<WalletSummary> loadSummary() async {
@@ -36,6 +41,13 @@ class InMemoryWalletRepository implements WalletRepository {
     yield* _changes.stream;
   }
 
+  /// Reto 1: filtra por mes y ordena por fecha descendente.
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) async* {
+    yield _monthSnapshot(month);
+    yield* _changes.stream.map((_) => _monthSnapshot(month));
+  }
+
   @override
   Future<WalletSummary> addMovement(Movement movement) async {
     await _simulateNetwork();
@@ -47,6 +59,24 @@ class InMemoryWalletRepository implements WalletRepository {
   Future<WalletSummary> removeMovement(String movementId) async {
     await _simulateNetwork();
     _movements.removeWhere((movement) => movement.id == movementId);
+    return _publish();
+  }
+
+  /// Reto 2: marca `deletedAt` y `updatedAt`; no quita el movimiento.
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
+    await _simulateNetwork();
+
+    final index = _movements.indexWhere((item) => item.id == movementId);
+
+    if (index != -1 && !_movements[index].isDeleted) {
+      final now = DateTime.now();
+      _movements[index] = _movements[index].copyWith(
+        deletedAt: now,
+        updatedAt: now,
+      );
+    }
+
     return _publish();
   }
 
@@ -77,10 +107,21 @@ class InMemoryWalletRepository implements WalletRepository {
     }
   }
 
-  /// Devuelve una vista inmutable del resumen.
+  /// Vista inmutable de los movimientos activos (Reto 2).
   WalletSummary _snapshot() => WalletSummary(
-        movements: List<Movement>.unmodifiable(_movements),
+        movements: List<Movement>.unmodifiable(
+          _movements.where((movement) => !movement.isDeleted),
+        ),
       );
+
+  WalletSummary _monthSnapshot(DateTime month) {
+    final range = MonthRange(month);
+    final inMonth = _movements
+        .where((movement) => !movement.isDeleted && range.contains(movement.date))
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return WalletSummary(movements: List<Movement>.unmodifiable(inMonth));
+  }
 
   /// Calcula el resumen y lo emite a quienes observan el stream.
   WalletSummary _publish() {

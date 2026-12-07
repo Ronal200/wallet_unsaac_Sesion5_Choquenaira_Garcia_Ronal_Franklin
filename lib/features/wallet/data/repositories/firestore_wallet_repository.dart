@@ -4,6 +4,7 @@ import 'package:wallet_unsaac/features/wallet/data/mappers/movement_firestore_ma
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/domain/rules/month_range.dart';
 
 /// Repositorio de movimientos sobre Firestore.
 ///
@@ -46,9 +47,11 @@ class FirestoreWalletRepository implements WalletRepository {
     return _transactions(uid).orderBy('date', descending: true);
   }
 
+  /// Convierte la consulta en resumen y oculta la papelera (Reto 2).
   WalletSummary _summary(QuerySnapshot<Map<String, dynamic>> snapshot) {
     final movements = snapshot.docs
         .map(MovementFirestoreMapper.fromSnapshot)
+        .where((movement) => !movement.isDeleted)
         .toList(growable: false);
     return WalletSummary(movements: movements);
   }
@@ -66,15 +69,39 @@ class FirestoreWalletRepository implements WalletRepository {
     yield* _ordered(uid).snapshots().map(_summary);
   }
 
+  /// Reto 1: rango de fechas sobre un único campo (`date`) y orden descendente.
+  /// No requiere índice compuesto: Firestore usa el índice automático.
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) async* {
+    final uid = await _uid();
+    final range = MonthRange(month);
+    yield* _transactions(uid)
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(range.start))
+        .where('date', isLessThan: Timestamp.fromDate(range.end))
+        .orderBy('date', descending: true)
+        .snapshots()
+        .map(_summary);
+  }
+
+  /// Reto 3: el repositorio estampa `createdAt`, `updatedAt` y `createdBy`.
+  /// El autor sale de la sesión; las reglas verifican que coincida.
   @override
   Future<WalletSummary> addMovement(Movement movement) async {
     final uid = await _uid();
+    final now = DateTime.now();
+    final stamped = movement.copyWith(
+      createdAt: now,
+      updatedAt: now,
+      createdBy: uid,
+    );
     await _transactions(
       uid,
-    ).doc(movement.id).set(MovementFirestoreMapper.toMap(movement));
+    ).doc(stamped.id).set(MovementFirestoreMapper.toMap(stamped));
     return loadSummary();
   }
 
+  /// Reto 3: actualiza `updatedAt` y nunca envía `createdAt` ni `createdBy`,
+  /// de modo que `update()` los deja intactos.
   @override
   Future<WalletSummary> updateMovement(Movement movement) async {
     final uid = await _uid();
@@ -83,7 +110,12 @@ class FirestoreWalletRepository implements WalletRepository {
 
     // Si el documento no existe no se crea nada: no duplica ni falla.
     if (existing.exists) {
-      await reference.update(MovementFirestoreMapper.toMap(movement));
+      final data = MovementFirestoreMapper.toMap(
+        movement.copyWith(updatedAt: DateTime.now()),
+      )
+        ..remove('createdAt')
+        ..remove('createdBy');
+      await reference.update(data);
     }
     return loadSummary();
   }
@@ -92,6 +124,21 @@ class FirestoreWalletRepository implements WalletRepository {
   Future<WalletSummary> removeMovement(String movementId) async {
     final uid = await _uid();
     await _transactions(uid).doc(movementId).delete();
+    return loadSummary();
+  }
+
+  /// Reto 2: el documento no se borra; solo se marca. El id se conserva y la
+  /// papelera se reconstruye con `where('deletedAt', isNull: false)`.
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
+    final uid = await _uid();
+    final reference = _transactions(uid).doc(movementId);
+    final existing = await reference.get();
+
+    if (existing.exists) {
+      final now = Timestamp.now();
+      await reference.update({'deletedAt': now, 'updatedAt': now});
+    }
     return loadSummary();
   }
 

@@ -62,13 +62,57 @@ El archivo `firestore.indexes.json` contiene un índice que permite buscar los r
 
 Estos índices ayudan a que las búsquedas sean más rápidas. No deben confundirse con la caché, que guarda datos en el dispositivo.
 
-## 5. Caché sin conexión
 
 ## 5. Caché sin conexión
 
 Firestore permite guardar una copia de los datos consultados en el dispositivo, lo que permite que el usuario pueda seguir viendo información incluso cuando no tiene conexión a Internet. Esta opción viene activada por defecto en Android e iOS, mientras que en aplicaciones web es necesario habilitarla manualmente mediante `Settings(persistenceEnabled: true)`.
 
 Además, si el usuario realiza cambios mientras está sin conexión, Firestore los guarda temporalmente y los sincroniza automáticamente cuando vuelve a conectarse a Internet. Es importante recordar que esta función no reemplaza las reglas de seguridad, ya que estas siguen verificándose cuando los datos llegan al servidor.
+## Retos de ampliación
+
+## Reto 1. Consulta por rango de fechas (`watchMonth`)
+
+El método `WalletRepository.watchMonth(DateTime month)` permite mostrar los movimientos del mes seleccionado, ordenados desde el más reciente hasta el más antiguo.
+
+- **Rango:** `MonthRange` establece el inicio y el final del mes, evitando incluir movimientos de otros meses.
+- **Firestore:** Filtra los movimientos por fecha y los ordena de forma descendente.
+- **Memoria:** Aplica el mismo filtro y ordenamiento que Firestore.
+- **Índices:** No necesita un índice compuesto porque utiliza únicamente el campo `date`.
+- **Pruebas:** Comprueban que se muestren los movimientos correctos y se actualicen cuando cambian los datos.
+
+## Reto 2. Borrado lógico (`softDelete`)
+
+El borrado lógico permite eliminar un movimiento de la lista sin borrarlo definitivamente de Firestore.
+
+- **Campo nuevo:** `deletedAt` guarda la fecha de eliminación. Si está vacío, el movimiento sigue activo.
+- **Filtrado:** Los movimientos eliminados dejan de aparecer en las consultas principales.
+- **softDelete:** Marca el movimiento como eliminado sin borrar el documento.
+- **Papelera:** Guarda los movimientos eliminados, permitiendo recuperarlos posteriormente.
+- **Reglas:** Se permite el campo `deletedAt` como dato opcional.
+- **Pruebas:** Comprueban que el movimiento desaparezca de la lista, permanezca en la papelera y no se elimine definitivamente.
+
+## Reto 3. Auditoría de escrituras
+
+La auditoría permite saber quién creó un movimiento y cuándo se creó o modificó.
+
+| Campo | Función |
+|---|---|
+| `createdAt` | Guarda la fecha de creación y no puede cambiar. |
+| `updatedAt` | Registra la fecha de cada modificación. |
+| `createdBy` | Guarda el UID del usuario que creó el movimiento. |
+
+- **Reglas:** Verifican que el usuario sea el autor y que los datos de auditoría no se puedan modificar.
+- **Repositorio:** Obtiene el UID desde `FirebaseAuth` y conserva los datos originales al actualizar.
+- **Mapper:** Guarda y recupera los campos de auditoría sin perder información.
+- **Pruebas:** Comprueban que no se pueda falsificar el autor ni modificar la fecha de creación.
+
+### ¿Por qué no se puede cambiar `createdBy`?
+
+Porque permite identificar quién creó el movimiento. Si cualquier usuario pudiera modificarlo, la información de auditoría dejaría de ser confiable.
+
+### Limitación conocida
+
+Las fechas se obtienen del reloj del dispositivo (`DateTime.now()`), por lo que podrían modificarse. Para mayor seguridad se puede utilizar `FieldValue.serverTimestamp()`, que obtiene la hora del servidor de Firebase.
 
 ## 6. Pruebas
 

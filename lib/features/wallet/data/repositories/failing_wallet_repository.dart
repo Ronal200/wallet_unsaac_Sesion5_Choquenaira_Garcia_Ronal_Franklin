@@ -18,12 +18,22 @@ class FailingWalletRepository implements WalletRepository {
   }
 
   @override
+  Stream<WalletSummary> watchMonth(DateTime month) {
+    return Stream<WalletSummary>.error(Exception('Sin conexión'));
+  }
+
+  @override
   Future<WalletSummary> addMovement(Movement movement) async {
     throw Exception('Sin conexión');
   }
 
   @override
   Future<WalletSummary> removeMovement(String movementId) async {
+    throw Exception('Sin conexión');
+  }
+
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
     throw Exception('Sin conexión');
   }
 
